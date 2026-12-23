@@ -13,12 +13,15 @@ Toco, um boneco de madeira em stop motion numa floresta em miniatura, que segue 
 | Usar vídeo | Segue uma pessoa num vídeo gravado |
 | Carregar .vrm | Troca o boneco por um modelo do VRoid Studio (ou arraste o arquivo) |
 | Corpo inteiro | Mostra os pés no chão da floresta |
-| Ajustes | Boneco (Toco ou Faísca), stop motion (8, 6 ou 12 poses/s) ou liso, gráfico leve/mínimo/nítido, violão, destro ou canhoto, ângulo da câmera, suavidade, fundo e cor |
+| Ajustes | Boneco (Toco ou Faísca), stop motion (8, 6 ou 12 poses/s) ou liso, gráfico (retrô, extremo ou fino), violão, destro ou canhoto, ângulo da câmera, suavidade, fundo e cor |
 | Gravar | Salva um .webm com a sua voz em Downloads |
 | Esconder painel / H | Deixa só o personagem, para o OBS |
 | Mouse | Gira e aproxima a câmera (na floresta, o giro é limitado) |
 
 O vídeo é processado no próprio PC, nada é enviado. É preciso internet: os modelos de IA (Google MediaPipe) são baixados ao ligar a câmera.
+
+## Visual retrô
+Estilo PlayStation 1: a cena é desenhada com cerca de 240 linhas e ampliada em blocos, sem sombra dinâmica nem reflexo. O Toco tem cerca de 3 mil triângulos.
 
 ## Stop motion e boca
 O corpo segura a pose e só troca quando o movimento vale a pena (8 vezes por segundo; 12 com violão). O queixo é um bloco solto, como o de um boneco de ventríloquo, e bate até 12 vezes por segundo em 4 aberturas. Se nada muda, a imagem não é redesenhada.
@@ -41,8 +44,8 @@ Não minimize nem cubra a janela do Chrome: o navegador reduz o ritmo e o boneco
 - `src/violao.js`: o violão
 - `src/malha.js`: junta peças para desenhar mais rápido
 - `src/acordes.js`: formas de acorde e comparação com a mão
-- `src/materiais.js`: veios da madeira e feltro
-- `src/floresta.js`: cenário, luz e sombra; a imagem é `public/floresta.jpg`
+- `src/materiais.js`: visual retrô (luz por vértice, vértices presos na grade, textura 32x32, cores pontilhadas)
+- `src/floresta.js`: cenário pré-renderizado e sombra pontilhada; a imagem é `public/floresta.png`
 - `src/boneco.js` e `src/rosto.js`: a raposa Faísca
 - `src/suavizar.js`: filtro contra tremedeira
 - `src/rig.js`: aplica a pose nos ossos

@@ -1,45 +1,34 @@
-// Materiais procedurais: madeira macica e feltro. Sem imagens externas.
+// Visual retro (PlayStation 1): luz por vertice, vertices presos na grade de pixels, textura minuscula e cores pontilhadas.
 import * as THREE from 'three';
-// Ruido pronto numa textura 3D: uma leitura no lugar de 8 contas por amostra
-const N = 64, dados = new Uint8Array(N ** 3); { let k = 12345; for (let i = 0; i < dados.length; i++) dados[i] = (k = k * 16807 % 2147483647) & 255; }
-const tex = new THREE.Data3DTexture(dados, N, N, N); tex.format = THREE.RedFormat; tex.magFilter = tex.minFilter = THREE.LinearFilter;
-tex.wrapS = tex.wrapT = tex.wrapR = THREE.RepeatWrapping; tex.unpackAlignment = 1; tex.needsUpdate = true;
-const RUIDO = `
-uniform highp sampler3D uRuido;
-float rd(vec3 p){ vec3 i=floor(p), f=p-i; f=f*f*(3.-2.*f); return textureLod(uRuido,(i+f+.5)/64.,0.).r; }
-vec3 relevo(vec3 n, float h){ vec3 a=dFdx(-vViewPosition), b=dFdy(-vViewPosition); vec3 r1=cross(b,n), r2=cross(n,a); float d=dot(a,r1);
- return normalize(abs(d)*n - sign(d)*(dFdx(h)*r1+dFdy(h)*r2)); }`;
+export const TELA = { value: new THREE.Vector2(427, 240) }; // pixels realmente desenhados
+const LUZ = { value: new THREE.Vector3() }, CONTRA = { value: new THREE.Vector3() };
+export function girarLuz(a) { const g = v => v.normalize().applyAxisAngle(new THREE.Vector3(0, 1, 0), a); LUZ.value = g(new THREE.Vector3(-.55, .75, .7)); CONTRA.value = g(new THREE.Vector3(-.7, .35, -.6)); }
+girarLuz(0);
+// Pontilhado de Bayer 4x4 e poucos tons por canal
+export const PONTILHA = `
+float b2(vec2 a){ a=floor(a); return fract(a.x*.5+a.y*a.y*.75); }
+float bayer(){ return b2(gl_FragCoord.xy*.5)*.25+b2(gl_FragCoord.xy); }
+vec3 poucas(vec3 c){ return floor(clamp(c,0.,1.)*19.+bayer())/19.; }`;
+// Veio 32x32: riscos ao longo da peca
+const N = 32, px = new Uint8Array(N * N); { let k = 99; const r = () => (k = k * 16807 % 2147483647) / 2147483647, col = [...Array(N)].map(() => r() ** 2); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) px[y * N + x] = 255 * Math.min(1, col[(x + (Math.sin(y / N * 6.283) * 1.6 | 0) + N) % N] * .8 + r() * .22); }
+const GRAO = new THREE.DataTexture(px, N, N, THREE.RedFormat); GRAO.wrapS = GRAO.wrapT = THREE.RepeatWrapping; GRAO.needsUpdate = true;
 
-// tons: cada vertice traz as proprias cores (aClaro negativo = cor escolhida no painel), para varias madeiras caberem num material so
-// `corpo` em GLSL recebe p e devolve cor, altura (metros) e rugosidade
-function solido(chave, corpo, { uniforms = {}, corte = '', tons = false, ...par } = {}) {
-  const m = new THREE.MeshStandardMaterial({ roughness: 1, ...par });
-  m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, uniforms, { uRuido: { value: tex } });
-    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vP, vO; attribute vec3 aVeio; ${tons ? 'attribute vec3 aClaro, aEscuro; varying vec3 vClaro, vEscuro;' : ''}`)
-      .replace('#include <begin_vertex>', `#include <begin_vertex>
-        vP = aVeio; vO = position; ${tons ? 'vClaro = aClaro; vEscuro = aEscuro;' : ''}`);
-    const decl = Object.keys(uniforms).map(k => `uniform vec3 ${k};`).join('');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vP, vO; ${tons ? 'varying vec3 vClaro, vEscuro;' : ''} ${decl}`)
-      .replace('void main() {', `${RUIDO}\nvoid main() { ${corte ? `if (${corte}) discard;` : ''} vec3 p=vP; ${tons ? 'vec3 tomA=vClaro.r<0.?uClaro:vClaro, tomB=vClaro.r<0.?uEscuro:vEscuro;' : chave === 'madeira' ? 'vec3 tomA=uClaro, tomB=uEscuro;' : ''} vec3 cor=vec3(1.); float alt=0., rug=.8; ${corpo}`)
-      .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= cor;')
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = rug;')
-      .replace('#include <normal_fragment_maps>', 'normal = relevo(normal, alt);');
-  };
-  m.customProgramCacheKey = () => chave + corte + tons;
-  return m;
+// tons: cada vertice traz as proprias cores (aClaro negativo = cor escolhida no painel). corte: condicao GLSL que abre buraco na peca
+export function retro(claro, escuro, { tons = false, corte = '', side = THREE.FrontSide } = {}) {
+  return new THREE.ShaderMaterial({
+    side, defines: tons ? { TONS: 1 } : {},
+    uniforms: { uClaro: { value: new THREE.Color(claro) }, uEscuro: { value: new THREE.Color(escuro) }, uLuz: LUZ, uContra: CONTRA, uTela: TELA, uGrao: { value: GRAO } },
+    vertexShader: `attribute vec3 aVeio, aClaro, aEscuro; uniform vec3 uClaro, uEscuro, uLuz, uContra; uniform vec2 uTela; varying vec3 vA, vB, vO; varying vec2 vG;
+      void main(){ vec3 n=normalize(mat3(modelMatrix)*normal), a=uClaro, b=uEscuro;
+        #ifdef TONS
+        if(aClaro.r>=0.){ a=aClaro; b=aEscuro; }
+        #endif
+        vec3 luz=mix(vec3(.3,.27,.26),vec3(.5,.52,.44),n.y*.5+.5)+vec3(.72,.6,.42)*max(dot(n,uLuz),0.)+vec3(.55,.36,.14)*max(dot(n,uContra),0.);
+        vA=pow(a,vec3(.4545))*luz; vB=pow(b,vec3(.4545))*luz; vO=position; vG=vec2(aVeio.x+aVeio.z,aVeio.y*.35)*4.;
+        vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.); vec2 m=uTela*.5; p.xy=floor(p.xy/p.w*m+.5)/m*p.w; gl_Position=p; }`,
+    fragmentShader: `uniform sampler2D uGrao; varying vec3 vA, vB, vO; varying vec2 vG; ${PONTILHA}
+      void main(){ ${corte ? `if(${corte}) discard;` : ''} gl_FragColor=vec4(poucas(mix(vA,vB,texture2D(uGrao,vG).r*.6)),1.); }`
+  });
 }
-
-export const madeira = (claro, escuro, opc) => solido('madeira', `
-  float n=rd(p*vec3(9.,1.6,9.))*.65+rd(p*vec3(21.,3.8,21.)+7.)*.35;
-  vec2 c=p.xz+(vec2(rd(p*vec3(5.,1.1,5.)),n)-.5)*.09;
-  float f=fract(length(c)*40.+n*1.5), anel=smoothstep(.15,.82,f)*(1.-smoothstep(.86,1.,f));
-  float fibra=rd(p*vec3(230.,9.,230.)), poro=smoothstep(.74,.9,rd(p*vec3(310.,16.,310.)+4.));
-  cor=mix(tomA,tomB,clamp(anel*.5+(fibra-.5)*.34+(n-.5)*.7,0.,1.));
-  cor*=1.-poro*.26;
-  alt=-anel*.00035-fibra*.00022-poro*.0003+n*.004; rug=.46+anel*.12+poro*.15;`,
-  { uniforms: { uClaro: { value: new THREE.Color(claro) }, uEscuro: { value: new THREE.Color(escuro) } }, ...opc });
-
-export const feltro = cor => solido('feltro', `
-  float a=rd(p*vec3(260.))*.6+rd(p*130.)*.4, b=rd(p*40.); cor=uCor*(.72+a*.34+b*.24); alt=a*.0005+b*.0022; rug=.97;`,
-  { uniforms: { uCor: { value: new THREE.Color(cor) } } });
+export const madeira = (claro, escuro, opc) => retro(claro, escuro, opc);
+export const liso = (cor, opc) => retro(cor, cor, opc);

@@ -27,3 +27,4 @@ body.limpo #barra,body.limpo #previa,body.limpo #aviso{visibility:hidden}
 #ajustes .sel{justify-content:space-between;gap:16px;white-space:nowrap}
 body.meet #previa{display:none}
 body.meet #palco{position:fixed;left:0;width:100%}
+#palco{image-rendering:pixelated}

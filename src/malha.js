@@ -9,7 +9,7 @@ export function juntar(raiz) {
     for (const [mat, ms] of porMat) {
       if (ms.length < 2) continue;
       const geos = ms.map(m => { m.updateMatrix(); const s = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone(); s.deleteAttribute('uv'); return s.applyMatrix4(m.matrix); });
-      const n = new THREE.Mesh(mergeVertices(mergeGeometries(geos), 1e-5), mat); n.castShadow = n.receiveShadow = true;
+      const n = new THREE.Mesh(mergeVertices(mergeGeometries(geos), 1e-5), mat); 
       ms.forEach(m => { g.remove(m); m.geometry.dispose(); }); geos.forEach(x => x.dispose()); g.add(n);
     }
   }

@@ -39,12 +39,12 @@ export class Rastreador {
     for (const c of this.#canais) {
       if (c.ocupado || video.readyState < 2 || video.currentTime === c.t) continue;
       // Cada detector so trabalha no ritmo que o boneco aproveita; mao sumida e procurada mais devagar
-      const agora = performance.now(), espera = c.papel === 'rosto' ? 60 : c.papel === 'corpo' ? 95 : est.violaoVisto ? 60 : c.falhas > 12 ? 330 : 80;
+      const agora = performance.now(), espera = c.papel === 'rosto' ? 62 : c.papel === 'corpo' ? 125 : est.violaoVisto ? 85 : c.falhas > 12 ? 500 : 110;
       if (agora - (c.quando ?? 0) < espera) continue;
       if (c.pulso && !this.#recortar(c, video)) continue;
       c.quando = agora; c.t = video.currentTime; c.ocupado = true; const sessao = this.#sessao;
-      const corte = c.corte, menor = video.videoWidth > 720 ? { resizeWidth: 640, resizeHeight: Math.round(640 / this.aspecto) } : undefined;
-      (corte ? createImageBitmap(video, corte.x, corte.y, corte.l, corte.l, { resizeWidth: 384, resizeHeight: 384, resizeQuality: 'medium' }) : createImageBitmap(video, menor)).then(quadro => c.w.postMessage({ quadro, sessao, corte }, [quadro]), () => { c.ocupado = false; });
+      const corte = c.corte, menor = video.videoWidth > 480 ? { resizeWidth: 480, resizeHeight: Math.round(480 / this.aspecto) } : undefined;
+      (corte ? createImageBitmap(video, corte.x, corte.y, corte.l, corte.l, { resizeWidth: 320, resizeHeight: 320, resizeQuality: 'medium' }) : createImageBitmap(video, menor)).then(quadro => c.w.postMessage({ quadro, sessao, corte }, [quadro]), () => { c.ocupado = false; });
     }
     const [r, k, ...ms] = this.#canais.map(c => { const n = c.novo; c.novo = null; return n; });
     if (!r && !k && !ms.some(Boolean)) return;
