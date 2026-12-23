@@ -23,6 +23,12 @@ O vídeo é processado no próprio PC, nada é enviado. É preciso internet: os 
 ## Violão
 No modo Automático, o violão aparece quando a câmera reconhece um. As duas mãos dão o ângulo do braço, a casa aproximada e a batida. Cada mão tem um detector próprio, com a imagem ampliada em volta do pulso. A posição dos dedos é comparada com 12 formas (C, G, D, Em, Am, E, A, Dm, F, Bm, B7, C7) e o boneco monta a mais parecida. É uma aproximação: formas iguais em cordas vizinhas (E e Am, F e Bm) se confundem. Enquadre da cabeça até a cintura, com as duas mãos visíveis.
 
+## Google Meet
+Dois cliques em `Toco no Meet.bat`: abre o Toco com a webcam ligada e o OBS com a câmera virtual. No Meet, escolha **OBS Virtual Camera** em Configurações > Vídeo. Na primeira vez, permita a câmera na janela do Toco. Num PC novo, instale o OBS e rode `meet/configurar-obs.ps1`.
+
+## Publicar
+`npm run publicar` gera o site e envia para o GitHub Pages (branch `gh-pages`).
+
 ## Usar no OBS
 Fundo **Verde (OBS)**, tecla H, Captura de Janela no OBS e filtro Chroma Key. Para usar a floresta, basta capturar a janela.
 Não minimize nem cubra a janela do Chrome: o navegador reduz o ritmo e o boneco trava.

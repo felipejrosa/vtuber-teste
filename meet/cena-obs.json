@@ -1,0 +1,77 @@
+{
+ "name": "Toco Meet",
+ "current_scene": "Toco",
+ "current_program_scene": "Toco",
+ "scene_order": [
+  {
+   "name": "Toco"
+  }
+ ],
+ "groups": [],
+ "transitions": [],
+ "current_transition": "Cut",
+ "transition_duration": 300,
+ "sources": [
+  {
+   "id": "window_capture",
+   "versioned_id": "window_capture",
+   "name": "Janela do Toco",
+   "uuid": "7a1c2f10-0000-4000-8000-000000000001",
+   "settings": {
+    "window": "Toco no Meet:Chrome_WidgetWin_1:chrome.exe",
+    "method": 2,
+    "priority": 1,
+    "cursor": false,
+    "client_area": true,
+    "capture_audio": false
+   },
+   "enabled": true
+  },
+  {
+   "id": "scene",
+   "versioned_id": "scene",
+   "name": "Toco",
+   "uuid": "7a1c2f10-0000-4000-8000-000000000002",
+   "settings": {
+    "id_counter": 1,
+    "custom_size": false,
+    "items": [
+     {
+      "name": "Janela do Toco",
+      "source_uuid": "7a1c2f10-0000-4000-8000-000000000001",
+      "visible": true,
+      "locked": true,
+      "rot": 0.0,
+      "pos": {
+       "x": 0.0,
+       "y": 0.0
+      },
+      "scale": {
+       "x": 1.0,
+       "y": 1.0
+      },
+      "align": 5,
+      "bounds_type": 3,
+      "bounds_align": 0,
+      "bounds_crop": true,
+      "bounds": {
+       "x": 1280.0,
+       "y": 720.0
+      },
+      "crop_left": 0,
+      "crop_top": 0,
+      "crop_right": 0,
+      "crop_bottom": 0,
+      "id": 1,
+      "group_item_backup": false,
+      "scale_filter": "bicubic",
+      "blend_method": "default",
+      "blend_type": "normal",
+      "private_settings": {}
+     }
+    ]
+   },
+   "enabled": true
+  }
+ ]
+}

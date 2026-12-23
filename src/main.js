@@ -61,7 +61,14 @@ async function rastrear(ligar, rotulo) {
 }
 $('btCam').onclick = () => modo === 'rastreio' ? parar() : rastrear(async () => {
   aviso('Pedindo acesso à câmera…');
-  video.srcObject = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } } });
+  const pedir = extra => navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 }, ...extra } });
+  let s = await pedir();
+  // A camera virtual do OBS mostra o proprio boneco: troca pela webcam de verdade
+  if (/obs.*virtual/i.test(s.getVideoTracks()[0].label)) {
+    const real = (await navigator.mediaDevices.enumerateDevices()).find(d => d.kind === 'videoinput' && !/obs.*virtual/i.test(d.label));
+    if (real) { s.getTracks().forEach(t => t.stop()); s = await pedir({ deviceId: { exact: real.deviceId } }); }
+  }
+  video.srcObject = s;
 }, 'Olhe para a câmera um instante: estou calibrando.');
 $('arqVideo').onchange = e => { const a = e.target.files[0]; e.target.value = ''; if (a) rastrear(async () => { video.src = URL.createObjectURL(a); video.loop = true; }, 'Seguindo o vídeo ' + a.name); };
 async function abrirVrm(a) {
@@ -146,6 +153,11 @@ function quadro(dt, t) {
   renderer.render(cena, camera);
 }
 escalar('toco'); addEventListener('resize', medir); medir(); aviso('Modo demonstração');
+// #meet: usado pelo atalho "Toco no Meet"; liga a camera e deixa so o personagem
+if (location.hash === '#meet') {
+  document.title = 'Toco no Meet';
+  $('btCam').onclick().then(() => { if (modo === 'rastreio') limpo(); });
+}
 let ant = performance.now(); const inicio = ant;
 renderer.setAnimationLoop(() => { const n = performance.now(); quadro(Math.min(.25, (n - ant) / 1000), (n - inicio) / 1000); ant = n; });
 if (import.meta.env.DEV) window.__vt = { est, violao, filtro, rast, video, quadro, rastrear, abrirVrm, camera, orbita, get boneco() { return boneco; }, get modo() { return modo; }, renderer };
