@@ -31,13 +31,19 @@ function enquadrar() {
   const estreito = Math.max(1, .8 / camera.aspect);
   const p = corpo && boneco.corpo || boneco, k = corpo && !boneco.corpo ? 1.7 : 1;
   orbita.target.copy(p.alvo); if (k > 1) orbita.target.y *= .62;
-  camera.position.copy(orbita.target).add(new THREE.Vector3(0, .04, p.dist * estreito * k).applyAxisAngle(orbita.object.up, angulo)); orbita.update();
+  camera.position.copy(orbita.target).add(new THREE.Vector3(0, .04, p.dist * estreito * k * (meet ? 1.1 : 1)).applyAxisAngle(orbita.object.up, angulo)); orbita.update();
 }
 function trocar(novo) {
   if (boneco) { cena.remove(boneco.raiz); boneco.descartar(); }
   boneco = novo; cena.add(boneco.raiz); $('corBox').hidden = !boneco.cor; enquadrar();
 }
-function medir() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); if (boneco) enquadrar(); refazer = true; }
+const meet = location.hash === '#meet'; // atalho "Toco no Meet": so o personagem, em 16:9, sem nunca mostrar a webcam real
+if (meet) { document.title = 'Toco no Meet'; document.body.classList.add('meet', 'limpo'); }
+function medir() {
+  // No Meet, desenha a faixa central 16:9 (com sobra) que o OBS recorta, seja qual for o tamanho da janela
+  const L = innerWidth, A = meet ? Math.min(innerHeight, Math.round(L * 9 / 16) + 60) : innerHeight;
+  if (meet) Object.assign(renderer.domElement.style, { height: A + 'px', top: (innerHeight - A) / 2 + 'px', bottom: 'auto' });
+  renderer.setSize(L, A, false); camera.aspect = L / A; camera.updateProjectionMatrix(); if (boneco) enquadrar(); refazer = true; }
 
 function parar() {
   video.srcObject?.getTracks().forEach(t => t.stop()); video.srcObject = null;
@@ -153,11 +159,7 @@ function quadro(dt, t) {
   renderer.render(cena, camera);
 }
 escalar('toco'); addEventListener('resize', medir); medir(); aviso('Modo demonstração');
-// #meet: usado pelo atalho "Toco no Meet"; liga a camera e deixa so o personagem
-if (location.hash === '#meet') {
-  document.title = 'Toco no Meet';
-  $('btCam').onclick().then(() => { if (modo === 'rastreio') limpo(); });
-}
+if (meet) $('btCam').onclick().then(() => { if (modo !== 'rastreio') limpo(); }); // se falhar, mostra o painel com o motivo
 let ant = performance.now(); const inicio = ant;
 renderer.setAnimationLoop(() => { const n = performance.now(); quadro(Math.min(.25, (n - ant) / 1000), (n - inicio) / 1000); ant = n; });
 if (import.meta.env.DEV) window.__vt = { est, violao, filtro, rast, video, quadro, rastrear, abrirVrm, camera, orbita, get boneco() { return boneco; }, get modo() { return modo; }, renderer };

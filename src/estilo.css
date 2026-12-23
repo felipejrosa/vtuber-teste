@@ -25,3 +25,5 @@ body.limpo #barra,body.limpo #previa,body.limpo #aviso{visibility:hidden}
 #ajustes summary:focus-visible{outline:3px solid #2f7f95}
 #ajustes>div{position:absolute;bottom:calc(100% + 12px);right:0;display:grid;gap:10px;padding:14px;background:#fffaf4;border:2px solid #2a2230;border-radius:14px}
 #ajustes .sel{justify-content:space-between;gap:16px;white-space:nowrap}
+body.meet #previa{display:none}
+body.meet #palco{position:fixed;left:0;width:100%}
