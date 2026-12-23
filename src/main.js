@@ -12,12 +12,12 @@ import { criarViolao } from './violao.js';
 
 const $ = id => document.getElementById(id), video = $('video'), aviso = m => { $('aviso').textContent = m; };
 const renderer = new THREE.WebGLRenderer({ canvas: $('palco'), antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5)); renderer.shadowMap.enabled = true;
+renderer.shadowMap.enabled = true; renderer.shadowMap.autoUpdate = false;
 const cena = new THREE.Scene(), camera = new THREE.PerspectiveCamera(28, 1, .05, 50);
 const estudio = new THREE.Group(); cena.add(estudio);
 estudio.add(new THREE.HemisphereLight('#fff6ec', '#b9a3c4', 1.6));
 const sol = new THREE.DirectionalLight('#fff', 2.1); sol.position.set(-1.2, 2.6, 2.6); sol.castShadow = true;
-sol.shadow.mapSize.set(2048, 2048); sol.shadow.bias = -.0006; sol.shadow.normalBias = .012; sol.shadow.radius = 3;
+sol.shadow.mapSize.set(1024, 1024); sol.shadow.bias = -.0006; sol.shadow.normalBias = .012; sol.shadow.radius = 3;
 Object.assign(sol.shadow.camera, { left: -1, right: 1, top: 1, bottom: -1, near: .5, far: 6 });
 sol.target.position.set(0, .9, 0); estudio.add(sol, sol.target);
 const mata = await criarFloresta(renderer); cena.add(mata.perto, mata.contato, mata.luzes);
@@ -25,7 +25,7 @@ const violao = criarViolao(); cena.add(violao); cena.environment = mata.ambiente
 const orbita = new OrbitControls(camera, renderer.domElement); orbita.enableDamping = true; orbita.minDistance = .4; orbita.maxDistance = 8; orbita.maxPolarAngle = 1.6;
 
 const est = novoEstado(), rast = new Rastreador(), filtro = new Suavizador(), ctx = $('pontos').getContext('2d');
-let boneco, modo = 'demo', perdeu = 0, corpo = false, ritmo = 12, angulo = 0, querViolao = 'auto';
+let boneco, modo = 'demo', perdeu = 0, corpo = false, ritmo = 8, pontos = 1e6, angulo = 0, refazer = true, querViolao = 'auto';
 
 function enquadrar() {
   const estreito = Math.max(1, .8 / camera.aspect);
@@ -35,7 +35,7 @@ function enquadrar() {
 }
 function trocar(novo) {
   if (boneco) { cena.remove(boneco.raiz); boneco.descartar(); }
-  boneco = novo; cena.add(boneco.raiz); $('corBox').hidden = !boneco.cor; enquadrar();
+  boneco = novo; refazer = true; cena.add(boneco.raiz); $('corBox').hidden = !boneco.cor; enquadrar();
 }
 const meet = location.hash === '#meet'; // atalho "Toco no Meet": so o personagem, em 16:9, sem nunca mostrar a webcam real
 if (meet) { document.title = 'Toco no Meet'; document.body.classList.add('meet', 'limpo'); }
@@ -43,6 +43,7 @@ function medir() {
   // No Meet, desenha a faixa central 16:9 (com sobra) que o OBS recorta, seja qual for o tamanho da janela
   const L = innerWidth, A = meet ? Math.min(innerHeight, Math.round(L * 9 / 16) + 60) : innerHeight;
   if (meet) Object.assign(renderer.domElement.style, { height: A + 'px', top: (innerHeight - A) / 2 + 'px', bottom: 'auto' });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5, Math.sqrt(pontos / (L * A)))); // limita os pixels desenhados, seja qual for o monitor
   renderer.setSize(L, A, false); camera.aspect = L / A; camera.updateProjectionMatrix(); if (boneco) enquadrar(); refazer = true; }
 
 function parar() {
@@ -95,11 +96,11 @@ function fundo(v) {
   orbita.minAzimuthAngle = f ? angulo - .3 : -Infinity; orbita.maxAzimuthAngle = f ? angulo + .3 : Infinity; orbita.minPolarAngle = f ? 1.35 : 0; orbita.maxDistance = f ? 5.4 : 8; mata.perto.visible = mata.contato.visible = mata.luzes.visible = f; estudio.visible = !f;
   cena.background = f ? null : new THREE.Color(v); renderer.toneMapping = f ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping;
 }
-$('fundo').onchange = e => fundo(e.target.value);
+$('fundo').onchange = e => { fundo(e.target.value); refazer = true; };
 // Camera de lado: o cenario e a luz giram junto com a camera; quem fica em tres quartos e o boneco
 function virar(a) {
   angulo = a; for (const g of [mata.perto, mata.luzes, estudio]) g.rotation.y = a; cena.environmentRotation.y = a;
-  fundo($('fundo').value); if (boneco) enquadrar();
+  fundo($('fundo').value); refazer = true; if (boneco) enquadrar();
 }
 const guardado = (id, chave) => { if (localStorage[chave]) $(id).value = localStorage[chave]; if (!$(id).value) $(id).selectedIndex = 0; };
 guardado('lado', 'lado'); guardado('violao', 'violao'); guardado('mao', 'mao');
@@ -111,6 +112,8 @@ const CORES = { toco: '#cf8f4c', faisca: '#e8743b' }, CRIAR = { toco: criarToco,
 const escalar = q => { $('cor').value = CORES[q]; trocar(CRIAR[q](CORES[q])); };
 $('quem').onchange = e => escalar(e.target.value);
 $('ritmo').onchange = e => { ritmo = +e.target.value; };
+$('nitidez').onchange = e => { pontos = +e.target.value; localStorage.nitidez = e.target.value; medir(); };
+guardado('nitidez', 'nitidez'); pontos = +$('nitidez').value;
 $('suave').oninput = e => { filtro.suavidade = +e.target.value; localStorage.suavidade = e.target.value; };
 if (localStorage.suavidade) $('suave').value = localStorage.suavidade; filtro.suavidade = +$('suave').value;
 $('btCorpo').onclick = () => { corpo = !corpo; $('btCorpo').setAttribute('aria-pressed', corpo); enquadrar(); };
@@ -133,7 +136,7 @@ $('btGravar').onclick = async () => {
   grav.start(1000); $('btGravar').textContent = 'Parar'; $('btGravar').classList.add('gravando');
 };
 
-let resto = 0, desde = 0, refazer = true;
+let resto = 0, tique = 0, desde = 0;
 function quadro(dt, t) {
   if (modo === 'demo') demo(t, est, querViolao === 'sim', filtro.v.lado);
   else {
@@ -146,15 +149,23 @@ function quadro(dt, t) {
   const s = filtro.atualizar(est, dt, tocar);
   // Stop motion: a cena inteira so muda a cada "foto"; o rastreio continua a toda
   const mexeu = orbita.update(); resto += dt; desde += dt;
-  const foto = !ritmo || resto >= 1 / ritmo - .004;
+  // Relogio de cinema (24): o corpo troca de pose a cada 2, 3 ou 4 tiques; a boca, a cada 2, para a fala continuar legivel
+  let foto = !ritmo, rosto = !ritmo;
+  if (ritmo && resto >= 1 / 24 - .004) {
+    resto = Math.min(resto - 1 / 24, 1 / 24); tique++;
+    foto = tique % (24 / (s.violao ? Math.max(12, ritmo) : ritmo)) === 0; rosto = tique % 2 === 0;
+  }
+  let mudou = !ritmo;
+  if (rosto && boneco.rosto(s.rosto, ritmo ? 1 / 12 : dt) !== false) mudou = true;
   if (foto) {
-    const d = Math.min(.15, desde); desde = 0; resto = ritmo ? Math.min(resto - 1 / ritmo, 1 / ritmo) : 0; boneco.rig.passo = !!ritmo;
-    boneco.rig.atualizar(s, d, t); boneco.rosto(s.rosto, d); boneco.fisica(d);
+    const d = Math.min(.2, desde); desde = 0; boneco.rig.passo = !!ritmo;
+    boneco.rig.mudou = !!s.violao || violao.visible || !boneco.corpo; boneco.rig.atualizar(s, d, t); foto = !ritmo || boneco.rig.mudou; mudou ||= foto; boneco.fisica(d);
     violao.visible = !!s.violao; if (s.violao) { violao.matrix.copy(boneco.rig.mViolao); violao.matrixWorldNeedsUpdate = true; }
     mata.poeira.position.set(Math.sin(t * .3) * .08, Math.sin(t * .23) * .05, 0);
     mata.tremular(ritmo ? 1 + (Math.random() - .5) * .01 : 1);
   }
-  if (!foto && !mexeu && !refazer) return;
+  if (!mudou && !mexeu && !refazer) return; // ninguem saiu do lugar: a imagem anterior continua valendo
+  if (foto || refazer) renderer.shadowMap.needsUpdate = true; // sombra so muda quando o corpo muda
   refazer = false;
   renderer.render(cena, camera);
 }

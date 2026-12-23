@@ -87,5 +87,7 @@ export class Suavizador {
 // Escolhe um degrau fixo e so troca quando o valor sai dele com folga (evita boca piscando entre dois formatos)
 export function degraus() {
   const atual = {};
-  return (nome, v, n) => { const x = v * n; if (atual[nome] === undefined || Math.abs(x - atual[nome]) > .72) atual[nome] = Math.round(x); return atual[nome] / n; };
+  const passo = (nome, v, n) => { const x = v * n; if (atual[nome] === undefined || Math.abs(x - atual[nome]) > .72) atual[nome] = Math.round(x); return atual[nome] / n; };
+  passo.chave = () => Object.values(atual).join();
+  return passo;
 }

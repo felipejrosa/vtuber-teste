@@ -13,12 +13,15 @@ Toco, um boneco de madeira em stop motion numa floresta em miniatura, que segue 
 | Usar vídeo | Segue uma pessoa num vídeo gravado |
 | Carregar .vrm | Troca o boneco por um modelo do VRoid Studio (ou arraste o arquivo) |
 | Corpo inteiro | Mostra os pés no chão da floresta |
-| Ajustes | Boneco (Toco ou Faísca), stop motion 12 ou 8 q/s ou liso, violão, destro ou canhoto, ângulo da câmera, suavidade, fundo e cor |
+| Ajustes | Boneco (Toco ou Faísca), stop motion (8, 6 ou 12 poses/s) ou liso, gráfico leve/mínimo/nítido, violão, destro ou canhoto, ângulo da câmera, suavidade, fundo e cor |
 | Gravar | Salva um .webm com a sua voz em Downloads |
 | Esconder painel / H | Deixa só o personagem, para o OBS |
 | Mouse | Gira e aproxima a câmera (na floresta, o giro é limitado) |
 
 O vídeo é processado no próprio PC, nada é enviado. É preciso internet: os modelos de IA (Google MediaPipe) são baixados ao ligar a câmera.
+
+## Stop motion e boca
+O corpo segura a pose e só troca quando o movimento vale a pena (8 vezes por segundo; 12 com violão). O queixo é um bloco solto, como o de um boneco de ventríloquo, e bate até 12 vezes por segundo em 4 aberturas. Se nada muda, a imagem não é redesenhada.
 
 ## Violão
 No modo Automático, o violão aparece quando a câmera reconhece um. As duas mãos dão o ângulo do braço, a casa aproximada e a batida. Cada mão tem um detector próprio, com a imagem ampliada em volta do pulso. A posição dos dedos é comparada com 12 formas (C, G, D, Em, Am, E, A, Dm, F, Bm, B7, C7) e o boneco monta a mais parecida. É uma aproximação: formas iguais em cordas vizinhas (E e Am, F e Bm) se confundem. Enquadre da cabeça até a cintura, com as duas mãos visíveis.
@@ -36,6 +39,7 @@ Não minimize nem cubra a janela do Chrome: o navegador reduz o ritmo e o boneco
 ## Onde mexer
 - `src/toco.js`: o boneco de madeira (corpo, rosto, chapéu)
 - `src/violao.js`: o violão
+- `src/malha.js`: junta peças para desenhar mais rápido
 - `src/acordes.js`: formas de acorde e comparação com a mão
 - `src/materiais.js`: veios da madeira e feltro
 - `src/floresta.js`: cenário, luz e sombra; a imagem é `public/floresta.jpg`

@@ -25,7 +25,7 @@ self.onmessage = async ({ data }) => {
     if (face) {
       const f = face.detectForVideo(quadro, ts);
       r.rosto = { faceLandmarks: f.faceLandmarks, faceBlendshapes: f.faceBlendshapes, facialTransformationMatrixes: f.facialTransformationMatrixes.map(m => ({ data: Array.from(m.data) })) };
-    } else if (++passo % 12 === 0 && objetos) {
+    } else if (++passo % 7 === 0 && objetos) {
       const c = objetos.classifyForVideo(quadro, ts).classifications[0].categories;
       r.violao = c.filter(x => CORDAS.test(x.categoryName)).reduce((a, x) => a + x.score, 0);
     } else if (mao) {

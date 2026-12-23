@@ -2,7 +2,8 @@
 import { Quaternion, Vector3, Euler, Matrix4 } from 'three';
 import { orientarMao, limitar } from './estado.js';
 import { FRENTE, BOCA, TAMANHO } from './violao.js';
-const FOLGA = .014;
+// Stop motion: quanto cada parte precisa mudar (radianos) para o "animador" mexer nela
+const folga = n => /Proximal|Intermediate|Distal/.test(n) ? .2 : /Hand/.test(n) ? .19 : /neck|head/.test(n) ? .032 : /Arm/.test(n) ? .065 : .03;
 const EIXO = { left: new Vector3(1, 0, 0), right: new Vector3(-1, 0, 0) };
 const DESCANSO = { left: [new Vector3(.3, -1, .02), new Vector3(.14, -1, .16)], right: [new Vector3(-.3, -1, .02), new Vector3(-.14, -1, .16)] };
 const NOMES = ['Index', 'Middle', 'Ring', 'Little'];
@@ -22,8 +23,8 @@ export class Rig {
       return;
     }
     if (this.passo) {
-      // Stop motion: a peca fica parada ate o movimento passar da folga, e ai anda so o que excede (sem pulo)
-      const a = q.angleTo(alvo); if (a > FOLGA) q.slerp(alvo, (1 - FOLGA / a) * (1 - Math.exp(-dt * vel * 3)));
+      // Pose a pose: a peca fica imovel ate valer a pena mexer, e ai vai direto para a pose nova
+      if (q.angleTo(alvo) > folga(nome)) { q.copy(alvo); this.mudou = true; }
       if (this.virado) o.quaternion.set(-q.x, q.y, -q.z, q.w); else o.quaternion.copy(q);
       return;
     }
@@ -81,11 +82,11 @@ export class Rig {
     });
   }
   atualizar(est, dt, t) {
-    this.desl.lerp(est.pos, 1 - Math.exp(-dt * 8));
+    if (!this.passo) this.desl.lerp(est.pos, 1 - Math.exp(-dt * 8)); else if (this.desl.distanceTo(est.pos) > .009) { this.desl.copy(est.pos); this.mudou = true; }
     const s = this.virado ? -1 : 1, d = this.desl;
     this.hips.position.set(this.hips0.x + d.x * s, this.hips0.y + d.y * .5, this.hips0.z + d.z * .6 * s);
 
-    const resp = new Quaternion().setFromEuler(new Euler(Math.sin(t * 1.7) * .012, 0, 0));
+    const resp = new Quaternion().setFromEuler(new Euler(this.passo ? 0 : Math.sin(t * 1.7) * .012, 0, 0));
     const meio = ID.clone().slerp(est.tronco, .5);
     this.#por('spine', meio, dt, 9);
     this.#por('chest', meio.clone().multiply(resp), dt, 9);

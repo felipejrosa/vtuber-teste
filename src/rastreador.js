@@ -38,8 +38,11 @@ export class Rastreador {
     this.aspecto = video.videoWidth / video.videoHeight || 1.78;
     for (const c of this.#canais) {
       if (c.ocupado || video.readyState < 2 || video.currentTime === c.t) continue;
+      // Cada detector so trabalha no ritmo que o boneco aproveita; mao sumida e procurada mais devagar
+      const agora = performance.now(), espera = c.papel === 'rosto' ? 60 : c.papel === 'corpo' ? 95 : est.violaoVisto ? 60 : c.falhas > 12 ? 330 : 80;
+      if (agora - (c.quando ?? 0) < espera) continue;
       if (c.pulso && !this.#recortar(c, video)) continue;
-      c.t = video.currentTime; c.ocupado = true; const sessao = this.#sessao;
+      c.quando = agora; c.t = video.currentTime; c.ocupado = true; const sessao = this.#sessao;
       const corte = c.corte, menor = video.videoWidth > 720 ? { resizeWidth: 640, resizeHeight: Math.round(640 / this.aspecto) } : undefined;
       (corte ? createImageBitmap(video, corte.x, corte.y, corte.l, corte.l, { resizeWidth: 384, resizeHeight: 384, resizeQuality: 'medium' }) : createImageBitmap(video, menor)).then(quadro => c.w.postMessage({ quadro, sessao, corte }, [quadro]), () => { c.ocupado = false; });
     }
@@ -65,6 +68,9 @@ export class Rastreador {
   // Quadrado em volta da mao, um pouco alem do pulso na direcao do antebraco. So anda quando a mao se afasta do centro.
   #recortar(c, video) {
     const im = this.#pose?.landmarks?.[0]; if (!im) return false;
+    // Pulso fora do quadro: nao procura, senao o detector inventa uma mao
+    const fora = im[c.pulso].y > 1.03 || im[c.pulso].x < -.04 || im[c.pulso].x > 1.04 || (this.#pose.worldLandmarks[0][c.pulso].visibility ?? 1) < .08;
+    if (fora) { this.#maos[c.pulso] = null; c.corte = null; c.falhas = 0; return false; }
     const W = video.videoWidth, H = video.videoHeight, P = i => [im[i].x * W, im[i].y * H], u = P(c.pulso), v = P(c.pulso - 2), a = P(11), b = P(12), q = P(23), r = P(24);
     const corpo = Math.max(Math.hypot(a[0] - b[0], a[1] - b[1]), Math.hypot(a[0] + b[0] - q[0] - r[0], a[1] + b[1] - q[1] - r[1]) * .32);
     const l = limitar(corpo * [1.25, .95, 1.6, .75][Math.floor(c.falhas / 3) % 4], 96, Math.min(W, H)), x = u[0] + (u[0] - v[0]) * .25, y = u[1] + (u[1] - v[1]) * .25, k = c.corte;

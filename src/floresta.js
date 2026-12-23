@@ -4,15 +4,15 @@ import * as THREE from 'three';
 
 const CAM = new THREE.Vector3(0, 1.02, 4.7), FOV = 35, HORIZ = .05, ASPECTO = 2752 / 1536;
 export async function criarFloresta(renderer) {
-  const tex = await new THREE.TextureLoader().loadAsync(import.meta.env.BASE_URL + 'floresta.jpg');
-  tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = tex.wrapT = THREE.MirroredRepeatWrapping; tex.anisotropy = 8;
+  const tex = await new THREE.TextureLoader().loadAsync(import.meta.env.BASE_URL + 'floresta.webp');
+  tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = tex.wrapT = THREE.MirroredRepeatWrapping; tex.anisotropy = 2;
   const perto = new THREE.Group(), contato = new THREE.Group(), luzes = new THREE.Group(), th = Math.tan(FOV * Math.PI / 360);
 
   // Curva continua: chao plano que sobe suavemente e vira fundo
   const perfil = []; for (let i = 0; i <= 40; i++) perfil.push([0, 3.6 - i * .2]);
   for (let i = 1; i <= 14; i++) { const a = i / 14 * Math.PI / 2; perfil.push([1.2 * (1 - Math.cos(a)), -4.4 - 1.2 * Math.sin(a)]); }
   for (let i = 1; i <= 30; i++) perfil.push([1.2 + i * .28, -5.6]);
-  const COL = 60, LARG = 22, pos = [], idx = [];
+  const COL = 24, LARG = 22, pos = [], idx = [];
   perfil.forEach(([y, z], l) => { for (let c = 0; c <= COL; c++) { pos.push((c / COL - .5) * LARG, y, z); if (l && c) { const b = l * (COL + 1) + c, a = b - COL - 1; idx.push(a - 1, a, b, a - 1, b, b - 1); } } });
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
   // Projecao por pixel (por vertice distorceria o chao)
@@ -43,7 +43,7 @@ export async function criarFloresta(renderer) {
   // Luz igual a da imagem: sol baixo por tras a esquerda, preenchimento quente pela frente filtrado por folhas
   const gobo = document.createElement('canvas'); gobo.width = gobo.height = 512; { const x = gobo.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 512, 512); x.filter = 'blur(9px)'; for (let i = 0; i < 70; i++) { x.fillStyle = `rgba(46,34,14,${r(.25, .6)})`; x.beginPath(); x.ellipse(r(0, 512), r(0, 512), r(10, 36), r(6, 18), r(0, 3), 0, 7); x.fill(); } }
   const tg = new THREE.CanvasTexture(gobo); tg.colorSpace = THREE.SRGBColorSpace;
-  const spot = (cor, i, p, ang) => { const l = new THREE.SpotLight(cor, i, 0, ang, .6, 2); l.position.set(...p); l.target.position.set(0, .95, 0); l.castShadow = true; l.shadow.mapSize.set(2048, 2048); l.shadow.bias = -.0004; l.shadow.normalBias = .012; l.shadow.camera.near = 1.5; l.shadow.camera.far = 11; l.shadow.radius = 5; luzes.add(l, l.target); return l; };
+  const spot = (cor, i, p, ang) => { const l = new THREE.SpotLight(cor, i, 0, ang, .6, 2); l.position.set(...p); l.target.position.set(0, .95, 0); l.castShadow = true; l.shadow.mapSize.set(1024, 1024); l.shadow.bias = -.0004; l.shadow.normalBias = .012; l.shadow.camera.near = 1.5; l.shadow.camera.far = 11; l.shadow.radius = 3; luzes.add(l, l.target); return l; };
   const chave = spot('#ffd9a0', 62, [-2.5, 3.3, 4], .4); chave.map = tg;
   const contra = spot('#ffb95e', 270, [-2.4, 3.5, -3.1], .5);
   const verde = new THREE.DirectionalLight('#8fa860', .5); verde.position.set(3, 1, 1); luzes.add(verde);

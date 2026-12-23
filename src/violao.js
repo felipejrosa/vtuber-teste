@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { madeira } from './materiais.js';
+import { juntar } from './malha.js';
 
 export const FRENTE = .062, CASA_1 = .455, CASA_12 = .235, BOCA = .045, VAO = .0078, TAMANHO = 1.32; // VAO: distancia entre cordas
 const traste = n => -.1 + .59 * 2 ** (-n / 12);
@@ -36,5 +37,5 @@ export function criarViolao() {
   peca(new RoundedBoxGeometry(.105, .064, .016, 4, .006), lateral, .54, 0, .037, [0, .14, 0]);
   for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { peca(new THREE.CylinderGeometry(.0035, .0035, .018, 10), metal, .515 + i * .026, s * .022, .046 - i * .003, [Math.PI / 2, 0, 0]); peca(new THREE.SphereGeometry(.0075, 12, 8), metal, .515 + i * .026, s * .04, .034 - i * .003); }
   for (let i = 0; i < 6; i++) peca(new THREE.CylinderGeometry(.0011, .0011, .59, 5), metal, .194, (i - 2.5) * VAO, .0605, [0, 0, Math.PI / 2]);
-  g.visible = false; g.matrixAutoUpdate = false; return g;
+  juntar(g); g.visible = false; g.matrixAutoUpdate = false; return g;
 }
