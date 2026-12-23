@@ -1,0 +1,27 @@
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;height:100dvh;overflow:hidden;font:500 14px/1.3 "Segoe UI",system-ui,sans-serif;color:#2a2230}
+#palco{position:fixed;inset:0;width:100%;height:100%;display:block}
+#barra{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:6px;padding:8px;background:#fffaf4;border:2px solid #2a2230;border-radius:14px;width:max-content;max-width:calc(100vw - 24px)}
+button,.bt{font:inherit;color:inherit;background:transparent;border:0;border-radius:8px;padding:9px 12px;cursor:pointer;white-space:nowrap}
+button:hover,.bt:hover{background:#f3e4d3}
+button:focus-visible,.bt:focus-within,select:focus-visible,input:focus-visible{outline:3px solid #2f7f95;outline-offset:1px}
+.forte,.forte:hover{background:#2a2230;color:#fffaf4}
+[aria-pressed=true]{box-shadow:inset 0 0 0 2px #2a2230}
+.gravando,.gravando:hover{background:#c22f2f;color:#fff}
+.bt input{position:absolute;width:1px;height:1px;opacity:0}
+.sel{display:flex;align-items:center;gap:6px;padding:0 8px}
+select{font:inherit;padding:6px;border-radius:6px;border:1px solid #2a2230;background:#fff}
+input[type=color]{width:34px;height:28px;padding:0;border:0;background:none}
+#previa{position:fixed;right:16px;top:16px;width:min(220px,34vw);border:2px solid #2a2230;border-radius:12px;overflow:hidden;background:#000}
+#previa.espelho{transform:scaleX(-1)}
+#previa video{width:100%;display:block}
+#pontos{position:absolute;inset:0;width:100%;height:100%}
+#aviso{position:fixed;left:16px;top:16px;margin:0;max-width:min(420px,56vw);padding:8px 12px;background:#fffaf4;border-radius:10px}
+#aviso:empty{display:none}
+body.limpo #barra,body.limpo #previa,body.limpo #aviso{visibility:hidden}
+#ajustes summary{padding:9px 12px;border-radius:8px;cursor:pointer;list-style:none;white-space:nowrap}
+#ajustes summary:hover,#ajustes[open] summary{background:#f3e4d3}
+#ajustes summary:focus-visible{outline:3px solid #2f7f95}
+#ajustes>div{position:absolute;bottom:calc(100% + 12px);right:0;display:grid;gap:10px;padding:14px;background:#fffaf4;border:2px solid #2a2230;border-radius:14px}
+#ajustes .sel{justify-content:space-between;gap:16px;white-space:nowrap}
